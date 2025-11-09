@@ -6,6 +6,13 @@ const locationUpdate = joi.object({
   metadata: joi.object().required()
 });
 
+const BeaconRequest = joi.object({
+  latitude: joi.string().required(),
+  longitude: joi.string().required(),
+  status: joi.string().required(),
+  driverId: joi.string().required()
+});
+
 const tripTracker = joi.object({
   latitude: joi.string().required(),
   longitude: joi.string().required(),
@@ -15,5 +22,6 @@ const tripTracker = joi.object({
 
 module.exports = {
   locationUpdate,
-  tripTracker
+  tripTracker,
+  BeaconRequest
 };

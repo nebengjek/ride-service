@@ -10,12 +10,12 @@ class ConsumerKafka {
     const kafka = new Kafka({
       clientId: kafkaConfig.kafkaClientId,
       brokers: [kafkaConfig.kafkaHost],
-      ssl: true,
-      sasl: {
-        mechanism: 'plain',
-        username: kafkaConfig.kafkaSaslUsername,
-        password: kafkaConfig.kafkaSaslPassword
-      },
+      ssl: false,
+      // sasl: {
+      // mechanism: 'plain',
+      // username: kafkaConfig.kafkaSaslUsername,
+      // password: kafkaConfig.kafkaSaslPassword
+      // },
       logLevel: logLevel.INFO
     });
     this.consumer = kafka.consumer({
@@ -34,7 +34,7 @@ class ConsumerKafka {
       await this.consumer.connect();
       commonHelper.log(ctx,'Connected to Kafka broker');
     } catch (error) {
-      commonHelper.log(['ERROR'],`Error connecting to Kafka broker: ${error.message}`);
+      commonHelper.log(['ERROR',ctx],`Error connecting to Kafka broker: ${error.message}`);
       throw error;
     }
   }
@@ -44,7 +44,7 @@ class ConsumerKafka {
       await this.consumer.subscribe({ topic });
       commonHelper.log(ctx,`Subscribed to topic: ${topic}`);
     } catch (error) {
-      commonHelper.log(['ERROR'],`Error subscribing to topic: ${error.message}`);
+      commonHelper.log(['ERROR',ctx],`Error subscribing to topic: ${error.message}`);
       throw error;
     }
   }
@@ -59,7 +59,7 @@ class ConsumerKafka {
 
             const messageValue = message.value.toString();
             commonHelper.log(ctx,`Received message on topic: ${topic}`);
-            commonHelper.log(['ERROR'],`Message content: ${messageValue}`);
+            commonHelper.log(['ERROR',ctx],`Message content: ${messageValue}`);
             handler(topic, partition, messageValue);
           } else {
             /* istanbul ignore next */

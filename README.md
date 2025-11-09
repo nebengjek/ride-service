@@ -1,4 +1,4 @@
-# Socket Service
+# Driver Service
 This project written in javascript using ExpressJS based on a clean architecture that represents DDD and CQRS patterns. 
 
 [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=nebengjek_socket-service&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=nebengjek_socket-service)
@@ -13,7 +13,7 @@ This project written in javascript using ExpressJS based on a clean architecture
     - [ ] `databases/`: contains database configurations and commands.
   - [ ] `infra/`: define the app configuration.
   - [ ] `modules/`: define the core domain.
-    - [ ] `users/`: user modules domain.
+    - [ ] `driver/`: user modules domain.
       - [ ] `handlers/`: defines call handlers from repositories.
       - [ ] `repositories/`: contains user commands and queries.
       - [ ] `utils/`: contains domain utils.

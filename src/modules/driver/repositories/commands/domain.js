@@ -10,13 +10,87 @@ const _ = require('lodash');
 const config = require('../../../../infra');
 const producer = require('../../../../helpers/events/kafka/producer');
 const REDIS_CLIENT_CONFIGURATION = config.get('/redis');
-
+const moment = require('moment');
 class Driver {
 
   constructor(db){
     this.command = new Command(db);
     this.query = new Query(db);
     this.redisClient = new Redis(REDIS_CLIENT_CONFIGURATION);
+  }
+
+  async activateBeacon(data) {
+    const ctx = 'domain-activateBeacon';
+    const driverData = await this.query.findOneUser({userId:data.driverId, isMitra:true});
+    if(driverData.err){
+      commonHelper.log(['ERROR',ctx],{error:driverData.err, message:'driver data not found'});
+      return wrapper.error(new NotFoundError({message:'driver not found',code:4004}));
+    }
+    if(!driverData.data.isVerified || !driverData.data.isCompleted){
+      commonHelper.log(['ERROR',ctx],'driver not verified or completed');
+      return wrapper.error(new UnauthorizedError({message:'driver not verified or completed',code:4003}));
+    }
+    let workLogData;
+    const dateNow = new Date();
+    const workDate = moment(dateNow).format('YYYY-MM-DD');
+    const worklog = await this.query.findWorkLog({ driverId: data.driverId, workDate });
+    if(worklog.err || _.isEmpty(worklog.data)){
+      commonHelper.log(['INFO',ctx],'worklog not found, creating new worklog');
+      const createWorkLog = await this.command.createWorkLog({ driverId: data.driverId, workDate });
+      if(createWorkLog.err){
+        commonHelper.log(['ERROR',ctx],{error:createWorkLog.err, message:'failed to create worklog'});
+        return wrapper.error(new ConflictError({message:'failed to create worklog',code:4005}));
+      }
+      workLogData = {
+        id: createWorkLog.data.id,
+        driverId: data.driverId,
+        workDate,
+        log:[]
+      };
+    }else{
+      commonHelper.log(['INFO',ctx],'worklog found');
+      workLogData = worklog.data;
+      // fetch existing log activities
+      const activities = await this.query.findActivitiesByWorkLogId(worklog.data.id);
+      if(!activities.err){
+        commonHelper.log(['INFO',ctx],'log activities found');
+        workLogData.log = activities.data;
+      }else{
+        workLogData.log = [];
+      }
+    }
+    const active = data.status === 'work';
+
+    if (workLogData.log.length > 0) {
+      const lastLog = workLogData.log[workLogData.log.length - 1];
+      const durationMinutes = moment(dateNow).diff(moment(lastLog.workTime), 'minutes');
+
+      if (lastLog.active == active && lastLog.status === data.status) {
+        commonHelper.log(['INFO', ctx], 'status and active same as last log, no need to insert activity');
+        return wrapper.error(new ConflictError({ message: 'Status and active same as last log', code: 4007 }));
+      }
+      if (durationMinutes < 10 && !active) {
+        commonHelper.log(['ERROR', ctx], 'cannot activate beacon within 10 minutes of last activity');
+        return wrapper.error(new ConflictError({ message: 'Cannot activate beacon within 10 minutes of last activity', code: 4002 }));
+      }
+    }
+
+    const insertActivity = await this.command.insertActivity({
+      workLogId: workLogData.id,
+      workTime: dateNow,
+      active,
+      status: data.status
+    });
+
+    if (insertActivity.err) {
+      commonHelper.log(['ERROR', ctx], { error: insertActivity.err, message: 'failed to insert activity' });
+      return wrapper.error(new ConflictError({ message: 'failed to insert activity', code: 4006 }));
+    }
+    let urlSocket = `${config.get('/socketServer/url')}?driver=${data.driverId}`;
+    if (data.status !== 'work') {
+      urlSocket = 'selamat istirahat';
+    }
+    return wrapper.data(urlSocket);
   }
 
   async locationUpdate(data) {

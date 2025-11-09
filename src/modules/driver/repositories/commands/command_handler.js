@@ -1,9 +1,9 @@
 
 const Driver = require('./domain');
-const Mongo = require('../../../../helpers/databases/mongodb/db');
+const Mysql = require('../../../../helpers/databases/mysql/db');
 const config = require('../../../../infra');
 
-const db = new Mongo(config.get('/mongoDbUrl'));
+const db = new Mysql(config.get('/mysqlConfig'));
 const driver = new Driver(db);
 
 const locationUpdate = async (data) => {
@@ -12,6 +12,15 @@ const locationUpdate = async (data) => {
     return result;
   };
   const result = await getData();
+  return result;
+};
+
+const activateBeacon = async (payload) => {
+  const postData = async (data) => {
+    const result = await driver.activateBeacon(data);
+    return result;
+  };
+  const result = await postData(payload);
   return result;
 };
 
@@ -36,5 +45,6 @@ const tripTracker = async (data) => {
 module.exports = {
   locationUpdate,
   broadcastPickupPassanger,
-  tripTracker
+  tripTracker,
+  activateBeacon
 };

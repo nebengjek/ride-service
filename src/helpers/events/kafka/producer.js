@@ -8,12 +8,12 @@ const kafkaConfig = config.get('/kafka');
 const kafka = new Kafka({
   clientId: kafkaConfig.kafkaClientId,
   brokers: [kafkaConfig.kafkaHost],
-  ssl: true,
-  sasl: {
-    mechanism: 'plain',
-    username: kafkaConfig.kafkaSaslUsername,
-    password: kafkaConfig.kafkaSaslPassword
-  },
+  ssl: false,
+  // sasl: {
+  //   mechanism: 'plain',
+  // username: kafkaConfig.kafkaSaslUsername,
+  // password: kafkaConfig.kafkaSaslPassword
+  // },
   logLevel: logLevel.INFO
 });
 const ctx = 'kafka-producer';
@@ -21,16 +21,16 @@ const ctx = 'kafka-producer';
 const producer = kafka.producer();
 producer.on('producer.connect', () => {
   /* istanbul ignore next */
-  commonHelper.log(['INFO','producer.connect'], 'Kafka Producer is connected and ready.');
+  commonHelper.log(['INFO',ctx,'producer.connect'], 'Kafka Producer is connected and ready.');
 });
 
 producer.on('producer.disconnect', () => {
   /* istanbul ignore next */
-  commonHelper.log(['EROOR','producer.disconnect'], 'Kafka Producer could not connect');
+  commonHelper.log(['EROOR',ctx,'producer.disconnect'], 'Kafka Producer could not connect');
 });
 producer.on('producer.network.request_timeout', (payload) => {
   /* istanbul ignore next */
-  commonHelper.log(['EROOR','producer.network.request_timeout'], `Kafka Producer request timeout ${payload.clientId}`);
+  commonHelper.log(['EROOR',ctx,'producer.network.request_timeout'], `Kafka Producer request timeout ${payload.clientId}`);
 });
 
 const kafkaSendProducerAsync = async (data) => {
@@ -48,9 +48,9 @@ const kafkaSendProducerAsync = async (data) => {
   /* istanbul ignore next */
   try {
     await producer.send(record);
-    commonHelper.log(['INFO','kafkaSendProducerAsync'], `Kafka Send data to ${topic}`);
+    commonHelper.log(['INFO',ctx,'kafkaSendProducerAsync'], `Kafka Send data to ${topic}`);
   } catch (err) {
-    commonHelper.log(['ERROR','kafkaSendProducerAsync'], `Kafka producer-error-send ${err}`);
+    commonHelper.log(['ERROR',ctx,'kafkaSendProducerAsync'], `Kafka producer-error-send ${err}`);
   }
 };
 
